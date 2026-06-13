@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Jogo 2D - Pong</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            border: 4px solid white;
+            background-color: black;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Configurações do Jogo
+    const paddleWidth = 10, paddleHeight = 100;
+    let playerY = (canvas.height - paddleHeight) / 2;
+    let compY = (canvas.height - paddleHeight) / 2;
+    let playerSpeed = 0;
+    const compSpeed = 4;
+
+    // Bola
+    let ballX = canvas.width / 2;
+    let ballY = canvas.height / 2;
+    let ballSpeedX = 5;
+    let ballSpeedY = 5;
+    const ballRadius = 10;
+
+    // Placar
+    let playerScore = 0;
+    let compScore = 0;
+
+    // Controles do Jogador (Setas para cima e para baixo)
+    window.addEventListener("keydown", e => {
+        if (e.key === "ArrowUp") playerSpeed = -7;
+        if (e.key === "ArrowDown") playerSpeed = 7;
+    });
+
+    window.addEventListener("keyup", e => {
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") playerSpeed = 0;
+    });
+
+    // Reiniciar Bola
+    function resetBall() {
+        ballX = canvas.width / 2;
+        ballY = canvas.height / 2;
+        ballSpeedX = -ballSpeedX;
+        ballSpeedY = 3 * (Math.random() > 0.5 ? 1 : -1);
+    }
+
+    // Atualizar a lógica do jogo
+    function update() {
+        // Movimento do Jogador
+        playerY += playerSpeed;
+        if (playerY < 0) playerY = 0;
+        if (playerY > canvas.height - paddleHeight) playerY = canvas.height - paddleHeight;
+
+        // Movimento da Inteligência Artificial (Simples)
+        if (compY + paddleHeight / 2 < ballY - 35) {
+            compY += compSpeed;
+        } else if (compY + paddleHeight / 2 > ballY + 35) {
+            compY -= compSpeed;
+        }
+
+        // Movimento da Bola
+        ballX += ballSpeedX;
+        ballY += ballSpeedY;
+
+        // Colisão da bola com teto e chão
+        if (ballY - ballRadius < 0 || ballY + ballRadius > canvas.height) {
+            ballSpeedY = -ballSpeedY;
+        }
+
+        // Colisão com a raquete do Jogador
+        if (ballX - ballRadius < paddleWidth + 10) {
+            if (ballY > playerY && ballY < playerY + paddleHeight) {
+                ballSpeedX = -ballSpeedX;
+                // Efeito baseado em onde a bola bateu na raquete
+                let deltaY = ballY - (playerY + paddleHeight / 2);
+                ballSpeedY = deltaY * 0.3;
+            } else if (ballX < 0) {
+                compScore++;
+                resetBall();
+            }
+        }
+
+        // Colisão com a raquete do Computador
+        if (ballX + ballRadius > canvas.width - paddleWidth - 10) {
+            if (ballY > compY && ballY < compY + paddleHeight) {
+                ballSpeedX = -ballSpeedX;
+                let deltaY = ballY - (compY + paddleHeight / 2);
+                ballSpeedY = deltaY * 0.3;
+            } else if (ballX > canvas.width) {
+                playerScore++;
+                resetBall();
+            }
+        }
+    }
+
+    // Desenhar elementos na tela
+    function draw() {
+        // Limpar tela
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Linha central
+        ctx.strokeStyle = "white";
+        ctx.setLineDash(
